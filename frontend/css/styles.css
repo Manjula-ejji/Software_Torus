@@ -3986,6 +3986,34 @@ body[data-role="viewer"] #settings-uid-wrapper {
   fill: none !important;
 }
 
+/* Biometric Registration - Gradual Fingerprint Line Fill & Dynamic Glow */
+#bio-reg-fingerprint-svg {
+  stroke: none !important;
+  filter: none;
+  transition: filter 0.35s ease, transform 0.3s ease;
+}
+
+#bio-reg-fingerprint-svg path {
+  stroke: url(#bio-reg-fill-grad);
+  transition: stroke 0.35s ease;
+}
+
+#bio-reg-scanner-pod:hover #bio-reg-fingerprint-svg {
+  transform: scale(1.02);
+}
+
+.bio-scanner-pod.success #bio-reg-fingerprint-svg {
+  stroke: #00E676 !important;
+  color: #00E676 !important;
+  fill: none !important;
+  filter: drop-shadow(0 0 10px rgba(0, 230, 118, 0.85)) !important;
+}
+
+.bio-scanner-pod.success #bio-reg-fingerprint-svg path {
+  stroke: #00E676 !important;
+  fill: none !important;
+}
+
 /* Biometric Instruction Box (Shield + Title + Subtitle) */
 .bio-instruction-card {
   width: 100%;
@@ -4065,6 +4093,12 @@ body[data-role="viewer"] #settings-uid-wrapper {
   transform: scale(1.2);
 }
 
+.bio-dot.success {
+  background: #00E676 !important;
+  box-shadow: 0 0 8px #00E676, 0 0 14px rgba(0, 230, 118, 0.6) !important;
+  transform: scale(1.2);
+}
+
 /* Registration Steps Badge & Progress */
 .bio-reg-progress-row {
   display: flex;
@@ -4084,6 +4118,13 @@ body[data-role="viewer"] #settings-uid-wrapper {
   border: 1px solid rgba(0, 200, 255, 0.25);
   border-radius: 99px;
   padding: 2px 10px;
+  transition: all 0.35s ease;
+}
+
+.bio-reg-badge.success {
+  color: #00E676 !important;
+  background: rgba(0, 230, 118, 0.12) !important;
+  border-color: rgba(0, 230, 118, 0.35) !important;
 }
 
 .bio-reg-progress-row .bio-dots-indicator {

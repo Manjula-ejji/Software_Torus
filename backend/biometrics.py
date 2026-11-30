@@ -173,23 +173,23 @@ class BiometricHardwareManager:
 
     def _start_background_workers(self) -> None:
         """Starts background reader and keepalive heartbeat threads."""
-        if self._reader_running:
-            return
-        self._reader_running = True
-        self._reader_thread = threading.Thread(
-            target=self._serial_reader_loop,
-            daemon=True,
-            name="STM32UnifiedReader"
-        )
-        self._reader_thread.start()
+        if not self._reader_thread or not self._reader_thread.is_alive():
+            self._reader_running = True
+            self._reader_thread = threading.Thread(
+                target=self._serial_reader_loop,
+                daemon=True,
+                name="STM32UnifiedReader"
+            )
+            self._reader_thread.start()
 
-        self._keepalive_running = True
-        self._keepalive_thread = threading.Thread(
-            target=self._keepalive_loop,
-            daemon=True,
-            name="STM32KeepaliveHeartbeat"
-        )
-        self._keepalive_thread.start()
+        if not self._keepalive_thread or not self._keepalive_thread.is_alive():
+            self._keepalive_running = True
+            self._keepalive_thread = threading.Thread(
+                target=self._keepalive_loop,
+                daemon=True,
+                name="STM32KeepaliveHeartbeat"
+            )
+            self._keepalive_thread.start()
 
     def _probe_hardware(self, force: bool = False) -> bool:
         """
@@ -343,15 +343,20 @@ class BiometricHardwareManager:
           - JSON lines (start with '{') -> events and command replies.
           - Plain-text telemetry lines -> haptic telemetry callback.
         """
-        while self._reader_running and self._serial_conn:
+        while self._reader_running:
+            conn = self._serial_conn
+            if not conn or not getattr(conn, "is_open", False):
+                time.sleep(0.05)
+                continue
             try:
                 line = ""
-                if hasattr(self._serial_conn, "readline"):
-                    raw = self._serial_conn.readline()
+                if hasattr(conn, "readline"):
+                    raw = conn.readline()
                     if raw:
                         line = raw.decode("utf-8", errors="ignore").strip()
                 else:
-                    break
+                    time.sleep(0.05)
+                    continue
 
                 if not line:
                     time.sleep(0.005)
@@ -361,10 +366,15 @@ class BiometricHardwareManager:
 
             except (serial.SerialException, OSError) as e:
                 print(f"[STM32 UNIFIED] Serial disconnect / read error: {e}", flush=True)
-                break
+                with self._lock:
+                    self.is_connected = False
+                    self.sensor_ready = False
+                    self.unlocked = False
+                    self._close_serial()
+                time.sleep(0.5)
             except Exception as ex:
                 print(f"[STM32 UNIFIED] Reader loop error: {ex}", flush=True)
-                time.sleep(0.01)
+                time.sleep(0.02)
 
         # Port dropped
         with self._lock:
@@ -374,11 +384,13 @@ class BiometricHardwareManager:
 
     def _handle_incoming_line(self, line: str) -> None:
         """Demultiplexes a single line received from STM32."""
-        # 1. JSON lines from STM32
-        if line.startswith("{"):
-            print(f"[STM32 SERIAL RX LINE] <<< {line}", flush=True)
+        # 1. JSON lines from STM32 (find opening brace to drop leading noise bytes)
+        brace_idx = line.find("{")
+        if brace_idx >= 0:
+            json_line = line[brace_idx:]
+            print(f"[STM32 SERIAL RX LINE] <<< {json_line}", flush=True)
             try:
-                obj = json.loads(line)
+                obj = json.loads(json_line)
             except Exception:
                 return
 
@@ -462,7 +474,7 @@ class BiometricHardwareManager:
                         pass
             return
 
-        print(f"[STM32 SERIAL TEXT] <<< {line}", flush=True)
+        print(f"[STM32 SERIAL TEXT] <<< {line}", flush=True) 
 
         # Text protocol fallback emulation (for tests and legacy compatibility)
         line_upper = line.upper()
@@ -503,7 +515,7 @@ class BiometricHardwareManager:
         press = int(obj.get("press") or 0)
         pct = obj.get("percent")
 
-        stage_pct_map = {1: 16, 2: 33, 3: 50, 4: 66, 5: 83, 6: 100}
+        stage_pct_map = {1: 17, 2: 33, 3: 50, 4: 67, 5: 83, 6: 100}
         if pct is None or pct < 0:
             calc_pct = stage_pct_map.get(press, 0)
         else:
@@ -606,7 +618,8 @@ class BiometricHardwareManager:
         if not self._reader_running and self._serial_conn:
             self._start_background_workers()
 
-        req_id = req.get("id") or f"req_{uuid.uuid4().hex[:6]}"
+        self._req_counter = getattr(self, "_req_counter", 0) + 1
+        req_id = req.get("id") or f"r{self._req_counter}"
         req["id"] = req_id
 
         # Fingerprint operations require "fp_enter": true
@@ -642,7 +655,7 @@ class BiometricHardwareManager:
             self._last_cmd_holder = holder
 
             try:
-                line_to_send = json.dumps(req) + "\n"
+                line_to_send = json.dumps(req, separators=(',', ':')) + "\n"
                 print(f"[STM32 SERIAL TX] >>> {line_to_send.strip()}", flush=True)
                 with self._lock:
                     if not self._serial_conn:
@@ -677,6 +690,12 @@ class BiometricHardwareManager:
                 return reply
 
             except Exception as e:
+                import traceback
+                print(f"[STM32 COMM ERROR] Exception in dispatch_command: {type(e).__name__}: {e}", flush=True)
+                with self._lock:
+                    self.is_connected = False
+                    self.sensor_ready = False
+                    self._close_serial()
                 return {"ok": False, "error": "comm_error", "msg": str(e)}
             finally:
                 self._pending_requests.pop(req_id, None)
@@ -734,6 +753,13 @@ class BiometricHardwareManager:
                 "timing": {"total_duration_ms": round((time.perf_counter() - t_start) * 1000, 1)}
             }
 
+        # If the pad is already unlocked, STM32 firmware will reject verify with already_logged_in.
+        # Log out first to ensure the pad is locked and sensor is ready to verify.
+        if self.unlocked:
+            print("[STM32 UNIFIED] Pad is currently unlocked. Sending logout before verification...", flush=True)
+            self.logout_pad()
+            time.sleep(0.05)
+
         target_slot_num = None
         explicit_slot = slot if slot is not None else target_slot
         if explicit_slot is not None:
@@ -745,11 +771,14 @@ class BiometricHardwareManager:
                 return {
                     "success": False,
                     "matched": False,
-                    "error": f"No fingerprint registered for this account ({clean_id}). Please register first.",
+                    "error": f"No fingerprint registered for account '{clean_id}'. Please register your fingerprint first.",
                     "code": "NO_TEMPLATES",
                     "timing": {"total_duration_ms": round((time.perf_counter() - t_start) * 1000, 1)}
                 }
             target_slot_num = database._slot_label_to_int(slot_label)
+        else:
+            # Identifier not provided: perform pure 1:N hardware search across all enrolled doctors
+            target_slot_num = None
 
         timeout_ms = int(timeout_seconds * 1000)
         req_payload: Dict[str, Any] = {
@@ -764,6 +793,14 @@ class BiometricHardwareManager:
         t_cmd_sent = time.perf_counter()
         dispatch_timeout = float(timeout_seconds) + (15.0 if timeout_seconds > 5.0 else 0.8)
         rep = self.dispatch_command(req_payload, timeout=dispatch_timeout)
+
+        # If STM32 rejected with already_logged_in, force logout and retry verify once
+        if rep.get("error") == "already_logged_in":
+            print("[STM32 UNIFIED] Received already_logged_in. Forcing logout and retrying verify once...", flush=True)
+            self.logout_pad()
+            time.sleep(0.1)
+            rep = self.dispatch_command(req_payload, timeout=dispatch_timeout)
+
         t_rep_rx = time.perf_counter()
 
         timing_data = {
@@ -800,8 +837,8 @@ class BiometricHardwareManager:
                 return {
                     "success": False,
                     "matched": False,
-                    "error": "Fingerprint recognized on sensor but not linked to this doctor account in database.",
-                    "code": "CROSS_USER_MISMATCH",
+                    "error": db_res.get("error") or "Fingerprint recognized on sensor but not linked to this doctor account in database.",
+                    "code": db_res.get("code") or "CROSS_USER_MISMATCH",
                     "timing": timing_data
                 }
 
@@ -839,6 +876,22 @@ class BiometricHardwareManager:
                 "matched": False,
                 "error": "No fingerprints are enrolled on the scanner. Please register a doctor first.",
                 "code": "NO_TEMPLATES",
+                "timing": timing_data
+            }
+        elif err_name == "comm_error":
+            return {
+                "success": False,
+                "matched": False,
+                "error": "Serial communication with STM32 lost. Please ensure the USB cable is firmly plugged in.",
+                "code": "COMM_ERROR",
+                "timing": timing_data
+            }
+        elif err_name == "sensor_not_responding":
+            return {
+                "success": False,
+                "matched": False,
+                "error": "Fingerprint sensor did not respond. Please press the STM32 reset button or check sensor wiring.",
+                "code": "SENSOR_NOT_RESPONDING",
                 "timing": timing_data
             }
         else:
@@ -907,11 +960,12 @@ class BiometricHardwareManager:
             }
 
         # Step 2: Dispatch enroll command to firmware
+        # Per PDF Section 6.2: STM32 chooses the first free slot itself.
+        # Format: {"id":<id>,"fp_enter":true,"cmd":"enroll","user":<user>,"timeout_ms":<optional>}
         timeout_ms = int(timeout_seconds * 1000)
         req_payload: Dict[str, Any] = {
             "cmd": "enroll",
             "user": clean_id,
-            "slot": allocated_slot_num,
             "timeout_ms": timeout_ms
         }
 
@@ -996,7 +1050,8 @@ class BiometricHardwareManager:
             "timeout": "Enrollment timed out. Please place your finger firmly and follow the prompts.",
             "enroll_incomplete": "Enrollment ended before completing all 6 captures. Please try again.",
             "not_stored": "Verification read-back failed after writing template. Please try again.",
-            "sensor_not_responding": "Fingerprint sensor did not respond. Please check hardware connection."
+            "sensor_not_responding": "Fingerprint sensor did not respond. Please press the STM32 reset button or check sensor wiring.",
+            "comm_error": "Serial communication with STM32 lost. Please ensure the USB cable is firmly plugged in."
         }
         err_msg = error_map.get(err_name, f"Fingerprint enrollment failed ({err_name}).")
 

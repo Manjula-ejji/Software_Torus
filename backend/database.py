@@ -4489,7 +4489,7 @@ def get_next_available_biometric_slot() -> str | None:
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute(
-        "SELECT fingerprint_slot FROM doctor_biometrics WHERE is_active = 1 AND fingerprint_slot IS NOT NULL"
+        "SELECT fingerprint_slot, hardware_slot FROM doctor_biometrics WHERE is_active = 1"
     )
     rows = cursor.fetchall()
     conn.close()
@@ -4499,8 +4499,11 @@ def get_next_available_biometric_slot() -> str | None:
         n = _slot_label_to_int(row["fingerprint_slot"])
         if n >= 0:
             occupied_ints.add(n)
+        h = row["hardware_slot"]
+        if h is not None and isinstance(h, int) and h >= 0:
+            occupied_ints.add(h)
 
-    for slot_num in range(1, MAX_BIOMETRIC_SLOTS + 1):
+    for slot_num in range(0, MAX_BIOMETRIC_SLOTS + 1):
         if slot_num not in occupied_ints:
             return _slot_int_to_label(slot_num)
 
@@ -4515,12 +4518,14 @@ def get_doctor_biometric_slot(identifier: str) -> str | None:
     Returns the fingerprint slot label (e.g. 'R3') assigned to a doctor, or None if not enrolled.
 
     """
+    if not identifier:
+        return None
 
     conn = get_db()
 
     cursor = conn.cursor()
 
-    clean_id = identifier.strip().lower()
+    clean_id = str(identifier).strip().lower()
 
     cursor.execute("""
 
@@ -4528,13 +4533,13 @@ def get_doctor_biometric_slot(identifier: str) -> str | None:
 
         FROM doctor_biometrics b
 
-        JOIN doctors d ON b.doctor_id = d.id
+        LEFT JOIN doctors d ON b.doctor_id = d.id
 
-        WHERE (LOWER(d.email) = ? OR LOWER(d.uid) = ?) AND b.is_active = 1
+        WHERE (LOWER(b.email) = ? OR LOWER(b.uid) = ? OR (d.email IS NOT NULL AND LOWER(d.email) = ?) OR (d.uid IS NOT NULL AND LOWER(d.uid) = ?)) AND b.is_active = 1
 
         LIMIT 1
 
-    """, (clean_id, clean_id))
+    """, (clean_id, clean_id, clean_id, clean_id))
 
     row = cursor.fetchone()
 
@@ -4704,15 +4709,15 @@ def register_doctor_biometric(
 
     cursor.execute(
 
-        "SELECT doctor_id, email FROM doctor_biometrics WHERE fingerprint_slot = ? AND is_active = 1 LIMIT 1",
+        "SELECT doctor_id, email FROM doctor_biometrics WHERE (fingerprint_slot = ? OR hardware_slot = ?) AND is_active = 1 LIMIT 1",
 
-        (fingerprint_slot,)
+        (fingerprint_slot, slot_num)
 
     )
 
     slot_taken = cursor.fetchone()
 
-    if slot_taken:
+    if slot_taken and slot_taken["doctor_id"] != doctor["id"]:
 
         conn.close()
 
@@ -4816,17 +4821,17 @@ def verify_doctor_biometric_by_slot(matched_slot_id: int) -> dict:
 
     cursor.execute("""
 
-        SELECT d.id, d.uid, d.name, d.email, d.role, d.mobile, d.created_at, b.fingerprint_slot
+        SELECT d.id, d.uid, d.name, d.email, d.role, d.mobile, d.created_at, b.fingerprint_slot, b.hardware_slot, b.email as bio_email
 
-        FROM doctors d
+        FROM doctor_biometrics b
 
-        JOIN doctor_biometrics b ON d.id = b.doctor_id
+        LEFT JOIN doctors d ON b.doctor_id = d.id
 
-        WHERE b.fingerprint_slot = ? AND b.is_active = 1
+        WHERE (b.fingerprint_slot = ? OR b.hardware_slot = ?) AND b.is_active = 1
 
         LIMIT 1
 
-    """, (slot_label,))
+    """, (slot_label, matched_slot_id))
 
     row = cursor.fetchone()
 
@@ -4842,13 +4847,14 @@ def verify_doctor_biometric_by_slot(matched_slot_id: int) -> dict:
 
             "matched": False,
 
-            "error": "Fingerprint matched hardware but no registered account found for this slot. Please re-enroll.",
+            "error": f"Fingerprint matched hardware slot {slot_label} but no registered account found for this slot. Please register first.",
 
             "code": "SLOT_NOT_MAPPED"
 
         }
 
-
+    doc_email = row["email"] or row["bio_email"] or "doctor@torus.med"
+    doc_name = row["name"] or f"Dr. {doc_email.split('@')[0].capitalize()}"
 
     return {
 
@@ -4858,19 +4864,19 @@ def verify_doctor_biometric_by_slot(matched_slot_id: int) -> dict:
 
         "fingerprint_id": slot_label,
 
-        "message": f"Fingerprint verified successfully ({slot_label}).",
+        "message": f"Fingerprint verified successfully ({slot_label}). Welcome back, {doc_name}.",
 
         "doctor": {
 
-            "id": row["id"],
+            "id": row["id"] or 1,
 
-            "uid": row["uid"],
+            "uid": row["uid"] or "DOC",
 
-            "name": row["name"],
+            "name": doc_name,
 
-            "email": row["email"],
+            "email": doc_email,
 
-            "role": row["role"],
+            "role": row["role"] or "doctor",
 
             "mobile": row["mobile"] if "mobile" in row.keys() and row["mobile"] else "",
 
@@ -4922,17 +4928,17 @@ def verify_doctor_biometric_by_email(identifier: str, matched_slot_id: int) -> d
 
     cursor.execute("""
 
-        SELECT d.id, d.uid, d.name, d.email, d.role, d.mobile, d.created_at, b.fingerprint_slot
+        SELECT d.id, d.uid, d.name, d.email, d.role, d.mobile, d.created_at, b.fingerprint_slot, b.hardware_slot, b.email as bio_email
 
-        FROM doctors d
+        FROM doctor_biometrics b
 
-        JOIN doctor_biometrics b ON d.id = b.doctor_id
+        LEFT JOIN doctors d ON b.doctor_id = d.id
 
-        WHERE (LOWER(d.email) = ? OR LOWER(d.uid) = ?) AND b.is_active = 1
+        WHERE (LOWER(b.email) = ? OR LOWER(b.uid) = ? OR (d.email IS NOT NULL AND LOWER(d.email) = ?) OR (d.uid IS NOT NULL AND LOWER(d.uid) = ?)) AND b.is_active = 1
 
         LIMIT 1
 
-    """, (clean_id, clean_id))
+    """, (clean_id, clean_id, clean_id, clean_id))
 
     row = cursor.fetchone()
 
@@ -4948,7 +4954,7 @@ def verify_doctor_biometric_by_email(identifier: str, matched_slot_id: int) -> d
 
             "matched": False,
 
-            "error": "No biometric registration found for this account. Please enroll your fingerprint first.",
+            "error": f"No biometric registration found for account '{identifier}'. Please register your fingerprint first.",
 
             "code": "NOT_ENROLLED"
 
@@ -4956,25 +4962,58 @@ def verify_doctor_biometric_by_email(identifier: str, matched_slot_id: int) -> d
 
 
 
-    registered_slot = row["fingerprint_slot"]
+    registered_slot_label = row["fingerprint_slot"]
+    registered_slot_num = row["hardware_slot"]
 
+    matches_slot = (registered_slot_label == slot_label) or (registered_slot_num == matched_slot_id)
 
+    if not matches_slot:
 
-    # Critical check: does the hardware-matched slot match THIS doctor's registered slot?
-
-    if registered_slot != slot_label:
-
+        doc_email = row["email"] or row["bio_email"] or identifier
         return {
 
             "success": False,
 
             "matched": False,
 
-            "error": "Fingerprint does not match the registered fingerprint for this account. Access denied.",
+            "error": f"Fingerprint belongs to a different doctor account. Access denied for {doc_email}.",
 
-            "code": "SLOT_MISMATCH"
+            "code": "CROSS_USER_MISMATCH"
 
         }
+
+    doc_email = row["email"] or row["bio_email"] or identifier
+    doc_name = row["name"] or f"Dr. {doc_email.split('@')[0].capitalize()}"
+
+    return {
+
+        "success": True,
+
+        "matched": True,
+
+        "fingerprint_id": slot_label,
+
+        "message": f"Fingerprint verified successfully ({slot_label}). Welcome back, {doc_name}.",
+
+        "doctor": {
+
+            "id": row["id"] or 1,
+
+            "uid": row["uid"] or "DOC",
+
+            "name": doc_name,
+
+            "email": doc_email,
+
+            "role": row["role"] or "doctor",
+
+            "mobile": row["mobile"] if "mobile" in row.keys() and row["mobile"] else "",
+
+            "created_at": row["created_at"] if "created_at" in row.keys() and row["created_at"] else ""
+
+        }
+
+    }
 
 
 

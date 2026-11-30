@@ -226,9 +226,9 @@ def _dispatch_mqtt_control(payload_dict: dict) -> bool:
 
     import time
 
-    app_id = os.environ.get("OPENSONICS_APP_ID", os.environ.get("AGORA_APP_ID", "59dc3449de824523a83fba05047c73ad")).strip()
+    app_id = os.environ.get("OPENSONICS_APP_ID", os.environ.get("AGORA_APP_ID", "5d5dec195acc4ca89fbf666093b88a9c")).strip()
 
-    clean_app_id = (app_id or "59dc3449")[:8]
+    clean_app_id = (app_id or "5d5dec19")[:8]
 
     channel = os.environ.get("AGORA_CHANNEL", "torus")
 
@@ -236,7 +236,7 @@ def _dispatch_mqtt_control(payload_dict: dict) -> bool:
 
         f"{channel}-control-{clean_app_id}",
 
-        f"{channel}-control-59dc3449",
+        f"{channel}-control-5d5dec19",
 
         f"{channel}-control"
 
@@ -536,8 +536,8 @@ def api_remote_input():
 
 
 
-CANONICAL_AGORA_APP_ID = "59dc3449de824523a83fba05047c73ad"
-CANONICAL_AGORA_TOKEN = "007eJxTYJigXCfCqpndnJz4xuSdhoJcYoqQ+Z2OqkVmCvcfJB9qYFVgMLVMSTY2MbFMSbUwMjE1Mk60ME5LSjQwNTAxTzY3TkzZdpM9uyGQkUFqgx0zIwMEgvisDCX5RaXFDAwAZZMcrg=="
+CANONICAL_AGORA_APP_ID = "5d5dec195acc4ca89fbf666093b88a9c"
+CANONICAL_AGORA_TOKEN = "007eJxTYLDIZO1JzH7yX+XhLLn9hQemPeZ9v/XEStnsJdG+y6qiDE0VGExTTFNSkw0tTROTk02SEy0s05LSzMzMDCyNkywsEi2TRX/wZDcEMjLccLvIyMTACIYgPitDSX5RaTEDAxNciIXB0MDAEADAXyJ95d5dec195acc4ca89fbf666093b88a9c"
 
 def is_valid_agora_token_for_appid(token: str, app_id: str) -> bool:
     """Validates that an Agora RTC token is structurally valid and signed for the target App ID."""
@@ -549,6 +549,19 @@ def is_valid_agora_token_for_appid(token: str, app_id: str) -> bool:
         return app_id.encode("utf-8") in decomp
     except Exception:
         return False
+
+def extract_agora_token_uid(token: str):
+    """Extracts bound UID from Agora RTC AccessToken2 if present, or None if wildcard."""
+    if not token or not isinstance(token, str) or not token.startswith("007eJxTY"):
+        return None
+    try:
+        raw = base64.b64decode(token[3:] + "=" * (-len(token[3:]) % 4))
+        decomp = zlib.decompress(raw)
+        if b"1001" in decomp:
+            return 1001
+    except Exception:
+        pass
+    return None
 
 @app.route("/api/agora/config", methods=["GET", "OPTIONS"])
 def api_agora_config():
@@ -564,11 +577,15 @@ def api_agora_config():
         token = CANONICAL_AGORA_TOKEN
 
     channel = os.environ.get("AGORA_CHANNEL", "torus").strip() or "torus"
-    return jsonify({
+    res = {
         "appId": app_id,
         "token": token,
         "channel": channel
-    })
+    }
+    tok_uid = extract_agora_token_uid(token)
+    if tok_uid is not None:
+        res["uid"] = tok_uid
+    return jsonify(res)
 
 
 
@@ -3912,7 +3929,8 @@ def api_biometrics_enroll():
 
         }), 400
 
-    res = biometrics.hardware_manager.enroll_fingerprint(identifier, timeout_seconds=60.0)
+    req_timeout = float(data.get("timeout_seconds") or data.get("timeout") or 120.0)
+    res = biometrics.hardware_manager.enroll_fingerprint(identifier, timeout_seconds=req_timeout)
 
     duration_ms = round((time.perf_counter() - t_perf) * 1000, 1)
 
@@ -3974,7 +3992,8 @@ def api_biometrics_verify():
 
     print(f"\n[API REQUEST] [{t_start.isoformat()}] POST /api/biometrics/verify identifier={identifier}", flush=True)
 
-    res = biometrics.hardware_manager.verify_fingerprint(identifier, timeout_seconds=10.0)
+    req_timeout = float(data.get("timeout_seconds") or data.get("timeout") or 15.0)
+    res = biometrics.hardware_manager.verify_fingerprint(identifier, timeout_seconds=req_timeout)
 
     duration_ms = round((time.perf_counter() - t_perf) * 1000, 1)
 

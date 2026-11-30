@@ -26,6 +26,7 @@ class MockSerialDevice:
         self.mode = mode
         self.in_waiting = 0
         self.is_open = True
+        self.next_enroll_slot = 1
         self._out_buffer = []
         self._read_idx = 0
         self._active_cmd = None
@@ -44,10 +45,11 @@ class MockSerialDevice:
                 req = json.loads(cmd)
                 req_id = req.get("id", "r")
                 c = req.get("cmd")
-                if c in ("ping", "status"):
-                    self._out_buffer = [json.dumps({"id": req_id, "ok": True, "count": 2, "capacity": 60})]
+                if c in ("ping", "status", "logout"):
+                    self._out_buffer = [json.dumps({"id": req_id, "ok": True, "count": 2, "capacity": 60, "unlocked": False})]
                 elif c == "enroll":
-                    slot = req.get("slot", 1)
+                    slot = req.get("slot") or self.next_enroll_slot
+                    self.next_enroll_slot = slot + 1
                     if self.mode == "timeout":
                         self._out_buffer = [json.dumps({"id": req_id, "event": "progress", "step": "place_finger", "press": 1, "of": 6, "percent": 0})]
                     else:
@@ -142,6 +144,23 @@ class MockSerialDevice:
 
 class TestBiometricSpeedBenchmark(unittest.TestCase):
     """Performance benchmarks testing registration (<=10s) and verification (3-5s)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import pathlib
+        cls._orig_db_path = database.DB_PATH
+        cls._test_db_path = pathlib.Path(__file__).parent / "test_benchmark_torus.db"
+        database.DB_PATH = cls._test_db_path
+        database.init_db()
+
+    @classmethod
+    def tearDownClass(cls):
+        database.DB_PATH = cls._orig_db_path
+        if cls._test_db_path.exists():
+            try:
+                cls._test_db_path.unlink()
+            except Exception:
+                pass
 
     def setUp(self):
         # Reset DB state

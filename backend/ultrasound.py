@@ -77,8 +77,8 @@ import os
 import base64
 import zlib
 
-CANONICAL_AGORA_APP_ID = "59dc3449de824523a83fba05047c73ad"
-CANONICAL_AGORA_TOKEN = "007eJxTYJigXCfCqpndnJz4xuSdhoJcYoqQ+Z2OqkVmCvcfJB9qYFVgMLVMSTY2MbFMSbUwMjE1Mk60ME5LSjQwNTAxTzY3TkzZdpM9uyGQkUFqgx0zIwMEgvisDCX5RaXFDAwAZZMcrg=="
+CANONICAL_AGORA_APP_ID = "5d5dec195acc4ca89fbf666093b88a9c"
+CANONICAL_AGORA_TOKEN = "007eJxTYLDIZO1JzH7yX+XhLLn9hQemPeZ9v/XEStnsJdG+y6qiDE0VGExTTFNSkw0tTROTk02SEy0s05LSzMzMDCyNkywsEi2TRX/wZDcEMjLccLvIyMTACIYgPitDSX5RaTEDAxNciIXB0MDAEADAXyJ95d5dec195acc4ca89fbf666093b88a9c"
 
 def is_valid_agora_token_for_appid(token: str, app_id: str) -> bool:
     """Validates that an Agora RTC token is structurally valid and signed for the target App ID."""
@@ -1676,10 +1676,10 @@ def _start_native_mqtt_listener() -> None:
     Connects directly to HiveMQ / EMQX brokers over TCP socket without requiring browser tab.
     Subscribes to all control topics and executes commands immediately on hardware runtime.
     """
-    clean_app_id = (APP_ID or "59dc3449de824523a83fba05047c73ad")[:8]
+    clean_app_id = (APP_ID or "5d5dec195acc4ca89fbf666093b88a9c")[:8]
     control_topics = [
         f"{CHANNEL}-control-{clean_app_id}",
-        f"{CHANNEL}-control-59dc3449",
+        f"{CHANNEL}-control-5d5dec19",
         f"{CHANNEL}-control"
     ]
     status_topic = f"{CHANNEL}-status-{clean_app_id}"

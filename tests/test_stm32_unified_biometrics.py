@@ -148,6 +148,23 @@ class SimulatedSTM32Serial:
 class TestSTM32UnifiedBiometrics(unittest.TestCase):
     """Full integration tests for the unified STM32 biometric & haptic manager."""
 
+    @classmethod
+    def setUpClass(cls):
+        import pathlib
+        cls._orig_db_path = database.DB_PATH
+        cls._test_db_path = pathlib.Path(__file__).parent / "test_torus.db"
+        database.DB_PATH = cls._test_db_path
+        database.init_db()
+
+    @classmethod
+    def tearDownClass(cls):
+        database.DB_PATH = cls._orig_db_path
+        if cls._test_db_path.exists():
+            try:
+                cls._test_db_path.unlink()
+            except Exception:
+                pass
+
     def setUp(self):
         self.mock_serial = SimulatedSTM32Serial()
         self.mgr = biometrics.BiometricHardwareManager()

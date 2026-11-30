@@ -341,11 +341,9 @@
 
       if (r === "doctor") {
         if (roleInput) roleInput.value = "doctor";
-        if (uidInput) uidInput.value = uid || "3001";
+        if (uidInput) uidInput.value = uid || "";
         var docAlert = document.getElementById("doctor-login-alert");
         if (docAlert) docAlert.style.display = "none";
-        var docEmail = document.getElementById("doctor-email-input");
-        if (docEmail && !docEmail.value) docEmail.value = "admin@gmail.com";
         window.showTorusScreen("doctor-login-screen");
         if (window.history && window.history.pushState && window.location.pathname !== "/doctor-login") {
           try { window.history.pushState({ torusScreen: "doctor-login-screen", role: "doctor" }, "", "/doctor-login"); } catch (_) { }
@@ -907,14 +905,14 @@
         <div class="form-group">
           <label for="doctor-email-input" class="form-label">Email / User ID</label>
           <input type="text" id="doctor-email-input" class="form-input" placeholder="Enter your registered email or UID"
-            autocomplete="username" required value="admin@gmail.com" />
+            autocomplete="username" required value="" />
         </div>
 
         <div class="form-group">
           <label for="doctor-password-input" class="form-label">Password</label>
           <div class="password-input-wrapper">
             <input type="password" id="doctor-password-input" class="form-input" placeholder="••••••••••••"
-              autocomplete="current-password" required value="admin123" />
+              autocomplete="current-password" required value="" />
             <button type="button" id="toggle-password-btn" class="eye-toggle-btn" title="Toggle password visibility">
               <svg class="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1245,6 +1243,14 @@
       <h2 class="doctor-login-title">Biometric Verification</h2>
       <p class="doctor-login-subtitle">Use the registered fingerprint to enter the TORUS workspace.</p>
 
+      <div id="bio-verify-account-badge" class="bio-account-badge"
+        style="display: none; margin: 6px auto 12px; font-size: 13px; color: #94a3b8; background: rgba(255,255,255,0.05); padding: 4px 12px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); width: fit-content;">
+        <span>Verifying account: <strong id="bio-verify-account-email" style="color: #38bdf8;"></strong></span>
+        <button type="button" id="bio-verify-clear-account-btn"
+          style="background: none; border: none; color: #00C8FF; cursor: pointer; text-decoration: underline; margin-left: 8px; font-size: 12px;"
+          title="Switch to any enrolled doctor">Switch / Any Doctor</button>
+      </div>
+
       <div id="doctor-biometric-alert" class="login-alert" style="display: none;"></div>
 
       <div class="bio-instruction-card" id="bio-verify-trigger-card" title="Click to trigger biometric verification">
@@ -1292,17 +1298,25 @@
       <div class="bio-scanner-pod" id="bio-reg-scanner-pod" title="Touch scanner to register fingerprint">
         <div class="bio-pulse-ring"></div>
         <div class="bio-laser-beam"></div>
-        <svg class="bio-fingerprint-svg" viewBox="0 0 24 24" width="62" height="62" fill="none" stroke="#22d3ee"
+        <svg class="bio-fingerprint-svg" id="bio-reg-fingerprint-svg" viewBox="0 0 24 24" width="62" height="62" fill="none"
           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"></path>
-          <path d="M14 13.12c0 2.38 0 6.38-1 8.88"></path>
-          <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"></path>
-          <path d="M2 12a10 10 0 0 1 18-6"></path>
-          <path d="M2 16h.01"></path>
-          <path d="M21.8 16c.2-2 .131-5.354 0-6"></path>
-          <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"></path>
-          <path d="M8.65 22c.21-.66.45-1.32.57-2"></path>
-          <path d="M9 6.8a6 6 0 0 1 9 5.2v2"></path>
+          <defs>
+            <linearGradient id="bio-reg-fill-grad" x1="0" y1="23" x2="0" y2="5" gradientUnits="userSpaceOnUse">
+              <stop id="bio-reg-stop-1" offset="0%" stop-color="#22d3ee" stop-opacity="1" />
+              <stop id="bio-reg-stop-2" offset="0%" stop-color="#22d3ee" stop-opacity="1" />
+              <stop id="bio-reg-stop-3" offset="0%" stop-color="#94a3b8" stop-opacity="0.32" />
+              <stop id="bio-reg-stop-4" offset="100%" stop-color="#94a3b8" stop-opacity="0.32" />
+            </linearGradient>
+          </defs>
+          <path stroke="url(#bio-reg-fill-grad)" d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"></path>
+          <path stroke="url(#bio-reg-fill-grad)" d="M14 13.12c0 2.38 0 6.38-1 8.88"></path>
+          <path stroke="url(#bio-reg-fill-grad)" d="M17.29 21.02c.12-.6.43-2.3.5-3.02"></path>
+          <path stroke="url(#bio-reg-fill-grad)" d="M2 12a10 10 0 0 1 18-6"></path>
+          <path stroke="url(#bio-reg-fill-grad)" d="M2 16h.01"></path>
+          <path stroke="url(#bio-reg-fill-grad)" d="M21.8 16c.2-2 .131-5.354 0-6"></path>
+          <path stroke="url(#bio-reg-fill-grad)" d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"></path>
+          <path stroke="url(#bio-reg-fill-grad)" d="M8.65 22c.21-.66.45-1.32.57-2"></path>
+          <path stroke="url(#bio-reg-fill-grad)" d="M9 6.8a6 6 0 0 1 9 5.2v2"></path>
         </svg>
       </div>
 
@@ -1335,10 +1349,10 @@
 
         <div class="bio-reg-progress-row" style="justify-content: center; margin-bottom: 14px;">
           <div class="bio-dots-indicator" id="bio-reg-dots" style="margin: 0 auto; gap: 8px;">
-            <span class="bio-dot active" title="Stage 1 (16%)"></span>
+            <span class="bio-dot active" title="Stage 1 (17%)"></span>
             <span class="bio-dot" title="Stage 2 (33%)"></span>
             <span class="bio-dot" title="Stage 3 (50%)"></span>
-            <span class="bio-dot" title="Stage 4 (66%)"></span>
+            <span class="bio-dot" title="Stage 4 (67%)"></span>
             <span class="bio-dot" title="Stage 5 (83%)"></span>
             <span class="bio-dot" title="Stage 6 (100%)"></span>
           </div>
@@ -4813,11 +4827,6 @@
             <span class="live-haptic-dot"></span>
             <span id="liveDoctorHapticHwText">Haptic Pad • Connected</span>
           </div>
-          <!-- Remote Haptic Control Badge (Doctor & Patient Session Status) -->
-          <div id="liveConsultationHapticBadge" class="live-haptic-badge haptic-badge--inactive" style="display: none;">
-            <span class="live-haptic-dot"></span>
-            <span id="liveConsultationHapticText">Remote Haptic Control • Active</span>
-          </div>
           <!-- Video Call Status Pill -->
           <div id="status" class="status-pill idle">
             <span class="status-indicator"></span>
@@ -4860,7 +4869,7 @@
             <!-- Row 1: App ID (Full width) -->
             <label class="full-width">
               <span>App ID</span>
-              <input id="appId" type="text" placeholder="Enter Agora App ID" value="59dc3449de824523a83fba05047c73ad"
+              <input id="appId" type="text" placeholder="Enter Agora App ID" value="5d5dec195acc4ca89fbf666093b88a9c"
                 spellcheck="false" />
             </label>
 
@@ -4882,7 +4891,7 @@
             <!-- Row 3: UID (optional) and Session Code (Doctor only) -->
             <label id="settings-uid-wrapper">
               <span>UID (optional)</span>
-              <input id="uid" type="number" min="0" placeholder="Auto" readonly />
+              <input id="uid" type="number" min="0" placeholder="Auto" />
             </label>
 
             <label id="settings-session-code-wrapper">

@@ -28,13 +28,13 @@ function connectDoctorMQTT(appId, channel) {
 
     || (document.getElementById("appId") ? document.getElementById("appId").value.trim() : "")
 
-    || (typeof OFFICIAL_TOKEN_VALUE !== "undefined" && OFFICIAL_TOKEN_VALUE ? "59dc3449de824523a83fba05047c73ad" : "")
+    || (typeof OFFICIAL_TOKEN_VALUE !== "undefined" && OFFICIAL_TOKEN_VALUE ? "5d5dec195acc4ca89fbf666093b88a9c" : "")
 
-    || "59dc3449de824523a83fba05047c73ad";
+    || "5d5dec195acc4ca89fbf666093b88a9c";
 
-  if (!targetAppId || targetAppId !== "59dc3449de824523a83fba05047c73ad") {
+  if (!targetAppId || targetAppId !== "5d5dec195acc4ca89fbf666093b88a9c") {
 
-    targetAppId = "59dc3449de824523a83fba05047c73ad";
+    targetAppId = "5d5dec195acc4ca89fbf666093b88a9c";
 
   }
 
@@ -57,8 +57,8 @@ function connectDoctorMQTT(appId, channel) {
   const allControlTopics = [
 
     doctorControlTopic,
-    `${targetChannel}-control-59dc3449`,
-    `torus-control-59dc3449`,
+    `${targetChannel}-control-5d5dec19`,
+    `torus-control-5d5dec19`,
     `${targetChannel}-control`
 
   ];
@@ -66,7 +66,7 @@ function connectDoctorMQTT(appId, channel) {
   const allStatusTopics = [
 
     doctorStatusTopic,
-    `${targetChannel}-status-59dc3449`,
+    `${targetChannel}-status-5d5dec19`,
     `${targetChannel}-status`
 
   ];
@@ -148,8 +148,8 @@ function connectDoctorMQTT(appId, channel) {
           const payload = pendingMqttPayloads.shift();
 
           const pubTops = Array.from(new Set([doctorControlTopic,
-            `${targetChannel}-control-59dc3449`,
-            `torus-control-59dc3449`,
+            `${targetChannel}-control-5d5dec19`,
+            `torus-control-5d5dec19`,
             `${targetChannel}-control`]));
 
           pubTops.forEach(t => doctorMqttClient.publish(t, payload));
@@ -505,7 +505,7 @@ function sendControlCommand(name, value) {
   const targetChannel = (document.getElementById("channel") ? document.getElementById("channel").value.trim() : "") || "torus";
   const pubTopics = Array.from(new Set([
     doctorControlTopic,
-    `${targetChannel}-control-59dc3449`,
+    `${targetChannel}-control-5d5dec19`,
     `${targetChannel}-control`
   ])).filter(Boolean);
 
@@ -811,6 +811,10 @@ async function fetchAgoraConfiguration() {
 
         if (data.channel && typeof channelInput !== "undefined" && channelInput && !channelInput.value.trim()) {
           channelInput.value = data.channel;
+        }
+
+        if (data.uid && typeof uidInput !== "undefined" && uidInput) {
+          uidInput.value = data.uid;
         }
 
         return data;
@@ -2843,9 +2847,9 @@ async function joinCall() {
 
 
 
-  if (!appId || appId !== "59dc3449de824523a83fba05047c73ad") {
+  if (!appId || appId !== "5d5dec195acc4ca89fbf666093b88a9c") {
 
-    appId = "59dc3449de824523a83fba05047c73ad";
+    appId = "5d5dec195acc4ca89fbf666093b88a9c";
 
     if (appIdInput) appIdInput.value = appId;
 
@@ -7014,6 +7018,12 @@ function showTorusScreen(targetId, recordHistory = true, options = {}) {
 
     if (badgeEl) badgeEl.style.display = "none";
 
+  } else if (targetId === "doctor-bio-register-screen") {
+
+    if (typeof resetBiometricRegisterUI === "function") {
+      resetBiometricRegisterUI();
+    }
+
   }
 
 
@@ -7324,13 +7334,9 @@ function selectTorusRole(selectedRole, selectedUid = "") {
 
     if (roleInput) roleInput.value = "doctor";
 
-    if (uidInput) uidInput.value = selectedUid || "3001";
+    if (uidInput) uidInput.value = selectedUid || "";
 
     if (typeof hideAlertMessage === "function") hideAlertMessage("doctor-login-alert");
-
-    const docEmail = document.getElementById("doctor-email-input");
-
-    if (docEmail && !docEmail.value) docEmail.value = "admin@gmail.com";
 
     showTorusScreen("doctor-login-screen");
 
@@ -11247,7 +11253,7 @@ async function setAuthenticatedDoctorSession(doctor) {
 
   // Connect Doctor MQTT
 
-  connectDoctorMQTT(appIdInput ? appIdInput.value : "59dc3449de824523a83fba05047c73ad", channelInput ? channelInput.value : "torus");
+  connectDoctorMQTT(appIdInput ? appIdInput.value : "5d5dec195acc4ca89fbf666093b88a9c", channelInput ? channelInput.value : "torus");
 
   // Monitor STM32 Haptic Pad hardware lock / probe-home docking
   if (!window._hapticSessionPollInterval) {
@@ -11275,7 +11281,7 @@ async function setAuthenticatedDoctorSession(doctor) {
             showAlertMessage("doctor-biometric-alert", "Haptic Pad was locked (probe placed in home position or session idle timeout). Please verify your fingerprint to continue.", "info");
           }
         }
-      } catch (_) {}
+      } catch (_) { }
     }, 3000);
   }
 
@@ -20161,24 +20167,8 @@ async function updateLiveConsultationHapticBadge() {
 
 
 
-  if (sessionBadge && sessionText) {
-
-    const isSessionActive = Boolean(window.currentActiveConsultationSessionId);
-
-    if (isSessionActive && hw.connected) {
-
-      sessionBadge.style.display = "inline-flex";
-
-      sessionBadge.className = "live-haptic-badge haptic-badge--connected";
-
-      sessionText.textContent = "Remote Control • Active";
-
-    } else {
-
-      sessionBadge.style.display = "none";
-
-    }
-
+  if (sessionBadge) {
+    sessionBadge.style.display = "none";
   }
 
 }
@@ -23664,9 +23654,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     window._padWasUnlocked = false;
     try {
       getBiometricApiUrl("/api/biometrics/logout").then((u) => {
-        fetch(u, { method: "POST" }).catch(() => {});
-      }).catch(() => {});
-    } catch (_) {}
+        fetch(u, { method: "POST" }).catch(() => { });
+      }).catch(() => { });
+    } catch (_) { }
 
 
 
@@ -25560,6 +25550,52 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const bioRegDots = document.getElementById("bio-reg-dots");
 
+  function updateBioRegStatus(stage, pct, isSuccess = false) {
+    const safeStage = Math.max(0, Math.min(6, parseInt(stage, 10) || 0));
+    const safePct = Math.max(0, Math.min(100, parseInt(pct, 10) || 0));
+
+    // Update gradient fill stops for the registration fingerprint icon
+    const stop2 = document.getElementById("bio-reg-stop-2");
+    const stop3 = document.getElementById("bio-reg-stop-3");
+    if (stop2 && stop3) {
+      stop2.setAttribute("offset", safePct + "%");
+      stop3.setAttribute("offset", safePct + "%");
+    }
+
+    // Dynamic glow proportional to real sensor progress
+    const regSvg = document.getElementById("bio-reg-fingerprint-svg");
+    if (regSvg && !isSuccess) {
+      if (safePct === 0) {
+        regSvg.style.filter = "none";
+      } else if (safePct < 100) {
+        const glowAlpha = (0.25 + (safePct / 100) * 0.55).toFixed(2);
+        const blurPx = Math.round(4 + (safePct / 100) * 4);
+        regSvg.style.filter = `drop-shadow(0 0 ${blurPx}px rgba(34, 211, 238, ${glowAlpha}))`;
+      } else {
+        regSvg.style.filter = "drop-shadow(0 0 10px rgba(34, 211, 238, 0.95))";
+      }
+    }
+
+    // Update progress dots indicator
+    const dotsContainer = bioRegDots || document.getElementById("bio-reg-dots");
+    if (dotsContainer) {
+      const dots = dotsContainer.querySelectorAll(".bio-dot");
+      dots.forEach((dot, idx) => {
+        dot.className = "bio-dot";
+        if (idx < safeStage) {
+          dot.className = (isSuccess || safeStage >= 6) ? "bio-dot success" : "bio-dot active";
+        } else if (idx === safeStage && safeStage < 6) {
+          dot.className = "bio-dot active";
+        }
+      });
+    }
+
+    if (isSuccess && bioRegScannerPod) {
+      bioRegScannerPod.classList.remove("scanning");
+      bioRegScannerPod.classList.add("success");
+    }
+  }
+
 
 
   let isVerifyingBiometrics = false;
@@ -25694,6 +25730,32 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     hideAlertMessage("doctor-biometric-alert");
 
+    const activeDocEmail = window._activeBiometricDoctorEmail || null;
+    const badgeEl = document.getElementById("bio-verify-account-badge");
+    const emailBadgeEl = document.getElementById("bio-verify-account-email");
+    if (badgeEl && emailBadgeEl) {
+      if (activeDocEmail) {
+        badgeEl.style.display = "block";
+        emailBadgeEl.textContent = activeDocEmail;
+      } else {
+        badgeEl.style.display = "none";
+      }
+    }
+
+    const clearBtn = document.getElementById("bio-verify-clear-account-btn");
+    if (clearBtn && !clearBtn._hasClickListener) {
+      clearBtn._hasClickListener = true;
+      clearBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window._activeBiometricDoctorEmail = null;
+        try { sessionStorage.removeItem("torus_last_doctor_email"); } catch (_) { }
+        const b = document.getElementById("bio-verify-account-badge");
+        if (b) b.style.display = "none";
+        if (bioVerifySubtitle) bioVerifySubtitle.textContent = "Touch scanner to log in (Automatic Doctor Detection).";
+      });
+    }
+
     if (bioVerifyScannerPod) {
 
       bioVerifyScannerPod.classList.remove("scanning", "success");
@@ -25702,7 +25764,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (bioVerifyTitle) bioVerifyTitle.textContent = "Checking scanner...";
 
-    if (bioVerifySubtitle) bioVerifySubtitle.textContent = "Connecting to biometric hardware.";
+    if (bioVerifySubtitle) bioVerifySubtitle.textContent = activeDocEmail ? `Place registered finger for ${activeDocEmail}.` : "Place your registered finger on the scanner.";
 
     if (bioVerifyDots) {
 
@@ -25765,6 +25827,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       bioRegScannerPod.classList.remove("scanning", "success");
 
     }
+
+    updateBioRegStatus(0, 0, false);
 
     if (bioRegStepTitle) bioRegStepTitle.textContent = "Checking scanner...";
 
@@ -25831,6 +25895,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (bioLoginBtn) {
 
     bioLoginBtn.addEventListener("click", () => {
+
+      const emailEl = document.getElementById("doctor-email-input");
+      const emailVal = emailEl ? emailEl.value.trim() : "";
+      if (emailVal) {
+        window._activeBiometricDoctorEmail = emailVal;
+        try { sessionStorage.setItem("torus_last_doctor_email", emailVal); } catch (_) { }
+      } else {
+        window._activeBiometricDoctorEmail = null;
+        try { sessionStorage.removeItem("torus_last_doctor_email"); } catch (_) { }
+      }
 
       resetBiometricVerifyUI();
 
@@ -25922,15 +25996,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     hideAlertMessage("doctor-biometric-alert");
 
-    // If email is explicitly provided on an active form, verify against that doctor;
-
-    // Otherwise send null for 1:N hardware search across all enrolled templates.
-
-    const emailEl = document.getElementById("doctor-email-input");
-
-    const isEmailLoginActive = emailEl && emailEl.offsetParent !== null;
-
-    const targetLoginId = isEmailLoginActive && emailEl.value.trim() ? emailEl.value.trim() : null;
+    // Retrieve doctor identity: only if explicitly set for 1:1 verify; otherwise null triggers 1:N automatic doctor detection
+    const targetLoginId = window._activeBiometricDoctorEmail || null;
 
 
 
@@ -25944,7 +26011,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (bioVerifyTitle) bioVerifyTitle.textContent = "Scanning your fingerprint...";
 
-    if (bioVerifySubtitle) bioVerifySubtitle.textContent = "Please keep your finger still.";
+    if (bioVerifySubtitle) bioVerifySubtitle.textContent = targetLoginId ? `Verifying fingerprint for ${targetLoginId}...` : "Matching your fingerprint across registered doctors...";
 
 
 
@@ -26001,7 +26068,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const res = await fetch(verifyUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ identifier: targetLoginId })
+          body: JSON.stringify(targetLoginId ? { identifier: targetLoginId } : {})
         });
         resData = await res.json();
       } catch (vfErr) {
@@ -26018,7 +26085,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (resData && resData.success && resData.matched) {
 
-        const authUser = resData.doctor || { uid: "3001", name: "Admin Doctor", email: targetLoginId, role: "doctor" };
+        const authUser = resData.doctor || (targetLoginId ? { uid: "DOC", name: `Dr. ${targetLoginId.split("@")[0]}`, email: targetLoginId, role: "doctor" } : null);
 
 
 
@@ -26091,6 +26158,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (bioVerifyTitle) bioVerifyTitle.textContent = "Fingerprint Mismatch";
         if (bioVerifySubtitle) bioVerifySubtitle.textContent = "This fingerprint belongs to a different doctor account. Access denied.";
         showAlertMessage("doctor-biometric-alert", "Fingerprint belongs to a different doctor account. Access denied.", "error");
+      } else if (errCode === "COMM_ERROR") {
+        if (bioVerifyTitle) bioVerifyTitle.textContent = "Hardware Disconnected";
+        if (bioVerifySubtitle) bioVerifySubtitle.textContent = "Serial connection lost. Please ensure the USB cable is firmly plugged in.";
+        showAlertMessage("doctor-biometric-alert", resData?.error || "Serial communication lost. Please check USB cable.", "error");
+      } else if (errCode === "SENSOR_NOT_RESPONDING") {
+        if (bioVerifyTitle) bioVerifyTitle.textContent = "Sensor Not Responding";
+        if (bioVerifySubtitle) bioVerifySubtitle.textContent = "Please press the STM32 reset button or check sensor wiring.";
+        showAlertMessage("doctor-biometric-alert", resData?.error || "Sensor did not respond. Please press the STM32 reset button.", "error");
       } else {
         if (bioVerifyTitle) bioVerifyTitle.textContent = "Fingerprint not recognized";
         if (bioVerifySubtitle) bioVerifySubtitle.textContent = "Please try again.";
@@ -26208,6 +26283,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       }
 
+      updateBioRegStatus(0, 0, false);
+
       if (bioRegStepTitle) bioRegStepTitle.textContent = "Follow Sensor Prompts";
 
       if (bioRegStepSubtitle) bioRegStepSubtitle.textContent = "Place your finger on the scanner. Lift and place 6 times as sensor LED breathes.";
@@ -26221,7 +26298,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
       // Live progress poller from HLK-FPM383C hardware status
-
       const progressPollInterval = setInterval(async () => {
         if (!isRegisteringBiometrics) {
           clearInterval(progressPollInterval);
@@ -26233,36 +26309,43 @@ document.addEventListener("DOMContentLoaded", async () => {
           if (sRes.ok) {
             const pInfo = await sRes.json();
             if (pInfo && pInfo.in_progress) {
-              const stage = pInfo.press || pInfo.stage || 0;
-              const pct = pInfo.progress || pInfo.percent || 0;
-              const step = pInfo.step || "";
+              const rawStage = pInfo.press || pInfo.stage || 0;
+              const stage = Math.min(6, Math.max(0, parseInt(rawStage, 10) || 0));
+              const stagePctMap = { 0: 0, 1: 17, 2: 33, 3: 50, 4: 67, 5: 83, 6: 100 };
+              const pct = stagePctMap[stage] !== undefined ? stagePctMap[stage] : (pInfo.progress || pInfo.percent || 0);
+              const step = (pInfo.step || "").toLowerCase();
+
+              // Update progress dots and status
+              updateBioRegStatus(stage, pct, false);
 
               if (step === "lift_finger") {
-                if (bioRegStepTitle) bioRegStepTitle.textContent = `Lift Finger (${stage}/6 - ${pct}%)`;
-                if (bioRegStepSubtitle) bioRegStepSubtitle.textContent = pInfo.message || "Lift your finger before placing it again.";
+                if (bioRegStepTitle) bioRegStepTitle.textContent = "Lift your finger";
+                if (bioRegStepSubtitle) bioRegStepSubtitle.textContent = `Lift finger, then touch sensor again (${stage}/6 - ${pct}%).`;
               } else if (step === "retry") {
                 if (bioRegStepTitle) bioRegStepTitle.textContent = `Capture Failed - Retry Press (${stage}/6)`;
                 if (bioRegStepSubtitle) bioRegStepSubtitle.textContent = pInfo.message || "Lift and place same finger again firmly.";
               } else if (step === "saving") {
                 if (bioRegStepTitle) bioRegStepTitle.textContent = "Saving Fingerprint (100%)";
-                if (bioRegStepSubtitle) bioRegStepSubtitle.textContent = pInfo.message || "Writing template to sensor memory...";
+                if (bioRegStepSubtitle) bioRegStepSubtitle.textContent = pInfo.message || "Writing template to secure sensor memory...";
               } else if (stage >= 6) {
                 if (bioRegStepTitle) bioRegStepTitle.textContent = "All 6 Captures Recorded (100%)";
                 if (bioRegStepSubtitle) bioRegStepSubtitle.textContent = pInfo.message || "Saving template to secure hardware...";
               } else if (stage > 0) {
-                if (bioRegStepTitle) bioRegStepTitle.textContent = `Capturing Fingerprint (${stage}/6 - ${pct}%)`;
-                if (bioRegStepSubtitle) bioRegStepSubtitle.textContent = pInfo.message || `Capture stage ${stage} of 6 recorded (${pct}%). Follow sensor LED.`;
+                if (step === "captured") {
+                  if (bioRegStepTitle) bioRegStepTitle.textContent = `Capture ${stage} of 6 Recorded (${pct}%)`;
+                  if (bioRegStepSubtitle) bioRegStepSubtitle.textContent = "Keep lifting your finger to add the different parts of your fingerprint.";
+                } else {
+                  if (bioRegStepTitle) bioRegStepTitle.textContent = "Place your finger on the scanner";
+                  if (bioRegStepSubtitle) bioRegStepSubtitle.textContent = `Place your finger on the scanner (${stage + 1}/6 - ${pct}%).`;
+                }
               } else {
-                if (bioRegStepTitle) bioRegStepTitle.textContent = "Place Finger on Scanner";
+                if (bioRegStepTitle) bioRegStepTitle.textContent = "Place your finger on the scanner";
                 if (bioRegStepSubtitle) bioRegStepSubtitle.textContent = pInfo.message || "Starting enrollment. Place your finger on the scanner.";
               }
-              dots.forEach((dot, idx) => {
-                dot.className = idx < stage ? "bio-dot active" : "bio-dot";
-              });
             }
           }
         } catch (_) { }
-      }, 300);
+      }, 200);
 
 
 
@@ -26288,67 +26371,40 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
         // --- Handle success ---
-
         if (resData && resData.success) {
-
           const assignedSlot = resData.fingerprint_id || "";
 
+          // Complete 100% registration status
+          updateBioRegStatus(6, 100, true);
+
           if (bioRegScannerPod) {
-
             bioRegScannerPod.classList.remove("scanning");
-
             bioRegScannerPod.classList.add("success");
-
           }
 
-          dots.forEach(d => d.className = "bio-dot active");
-
           if (bioRegStepTitle) bioRegStepTitle.textContent = "Fingerprint registered successfully";
-
           if (bioRegStepSubtitle) bioRegStepSubtitle.textContent = assignedSlot
-
             ? `Assigned fingerprint slot: ${assignedSlot}. Securely stored in hardware.`
-
             : "Your fingerprint has been securely linked to your account.";
 
-
-
           const successMsg = assignedSlot
-
-            ? `Fingerprint registered successfully (${assignedSlot}). Ready for next user.`
-
-            : "Fingerprint registered successfully. Ready for next user.";
-
-
+            ? `Fingerprint registered successfully (${assignedSlot}). Moving to biometric verification...`
+            : "Fingerprint registered successfully. Moving to biometric verification...";
 
           showAlertMessage("doctor-bio-reg-alert", successMsg, "success");
 
-
-
-          // Reset quickly to ready state so user can immediately register the next doctor (R1 -> R2 -> R3 -> ... -> R20)
-
+          // Requirement 7: At 100%, show a registration success message and move to the next step
           setTimeout(() => {
+            const registeredDoc = identifierVal;
+            window._activeBiometricDoctorEmail = registeredDoc;
+            try { sessionStorage.setItem("torus_last_doctor_email", registeredDoc); } catch (_) { }
 
-            if (bioRegIdentifierInput) bioRegIdentifierInput.value = "";
+            resetBiometricRegisterUI();
+            showTorusScreen("doctor-biometric-screen");
+            resetBiometricVerifyUI();
 
-            if (bioRegScannerPod) bioRegScannerPod.classList.remove("scanning", "success");
-
-            if (bioRegStepTitle) bioRegStepTitle.textContent = "Fingerprint scanner connected";
-
-            if (bioRegStepSubtitle) bioRegStepSubtitle.textContent = "Ready to register.";
-
-            if (bioRegStartBtn) bioRegStartBtn.disabled = false;
-
-            if (bioRegDots) {
-
-              const d = bioRegDots.querySelectorAll(".bio-dot");
-
-              d.forEach((dot, idx) => { dot.className = idx === 0 ? "bio-dot active" : "bio-dot"; });
-
-            }
-
+            showAlertMessage("doctor-biometric-alert", `Registration complete (${assignedSlot || "OK"}). Touch scanner to verify and log in.`, "success");
             isRegisteringBiometrics = false;
-
           }, 2000);
 
 
@@ -26358,6 +26414,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         } else if (resData && resData.already_registered) {
 
           if (bioRegScannerPod) bioRegScannerPod.classList.remove("scanning");
+          updateBioRegStatus(0, 0, false);
 
           if (bioRegStepTitle) bioRegStepTitle.textContent = "Fingerprint already registered";
 
@@ -26380,6 +26437,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         } else if (resData && resData.code === "ALL_SLOTS_FULL") {
 
           if (bioRegScannerPod) bioRegScannerPod.classList.remove("scanning");
+          updateBioRegStatus(0, 0, false);
 
           if (bioRegStepTitle) bioRegStepTitle.textContent = "All fingerprint slots are occupied";
 
@@ -26398,6 +26456,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         } else {
 
           if (bioRegScannerPod) bioRegScannerPod.classList.remove("scanning");
+          updateBioRegStatus(0, 0, false);
 
           const errMsg = resData?.error || "Fingerprint registration failed. Please try again.";
 
@@ -26406,6 +26465,11 @@ document.addEventListener("DOMContentLoaded", async () => {
           if (bioRegStepSubtitle) bioRegStepSubtitle.textContent = "Please try again.";
 
           showAlertMessage("doctor-bio-reg-alert", errMsg, "error");
+
+          if (bioRegDots) {
+            const d = bioRegDots.querySelectorAll(".bio-dot");
+            d.forEach((dot, idx) => { dot.className = idx === 0 ? "bio-dot active" : "bio-dot"; });
+          }
 
           if (bioRegStartBtn) bioRegStartBtn.disabled = false;
 
