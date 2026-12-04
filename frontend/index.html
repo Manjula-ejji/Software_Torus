@@ -291,6 +291,32 @@
         sessionStorage.setItem("torus_current_screen", targetId);
       } catch (_) { }
 
+      // If doctor login screen is shown, ensure default demo credentials and button state
+      if (targetId === "doctor-login-screen") {
+        var docEmailEl = document.getElementById("doctor-email-input");
+        if (docEmailEl && !docEmailEl.value.trim()) docEmailEl.value = "admin@gmail.com";
+        var docPassEl = document.getElementById("doctor-password-input");
+        if (docPassEl) {
+          if (!docPassEl.value) docPassEl.value = "admin123";
+          docPassEl.type = "password";
+        }
+        var toggleBtn = document.getElementById("toggle-password-btn");
+        if (toggleBtn) {
+          var eyeIcon = toggleBtn.querySelector(".eye-icon");
+          var eyeOffIcon = toggleBtn.querySelector(".eye-off-icon");
+          if (eyeIcon) eyeIcon.style.display = "block";
+          if (eyeOffIcon) eyeOffIcon.style.display = "none";
+        }
+        var docLoginBtn = document.getElementById("doctor-login-btn");
+        if (docLoginBtn) {
+          docLoginBtn.disabled = false;
+          docLoginBtn.style.opacity = "";
+          docLoginBtn.style.pointerEvents = "";
+          var docBtnSpan = docLoginBtn.querySelector("span");
+          if (docBtnSpan) docBtnSpan.textContent = "Secure Login";
+        }
+      }
+
       // If portal dashboard is shown, ensure active subview is displayed
       if (targetId === "doctor-portal-dashboard") {
         var activeRole = sessionStorage.getItem("torus_active_role") || "doctor";
@@ -344,6 +370,10 @@
         if (uidInput) uidInput.value = uid || "";
         var docAlert = document.getElementById("doctor-login-alert");
         if (docAlert) docAlert.style.display = "none";
+        var docEmail = document.getElementById("doctor-email-input");
+        if (docEmail && !docEmail.value.trim()) docEmail.value = "admin@gmail.com";
+        var docPass = document.getElementById("doctor-password-input");
+        if (docPass && !docPass.value) docPass.value = "admin123";
         window.showTorusScreen("doctor-login-screen");
         if (window.history && window.history.pushState && window.location.pathname !== "/doctor-login") {
           try { window.history.pushState({ torusScreen: "doctor-login-screen", role: "doctor" }, "", "/doctor-login"); } catch (_) { }
@@ -905,14 +935,14 @@
         <div class="form-group">
           <label for="doctor-email-input" class="form-label">Email / User ID</label>
           <input type="text" id="doctor-email-input" class="form-input" placeholder="Enter your registered email or UID"
-            autocomplete="username" required value="" />
+            autocomplete="username" required value="admin@gmail.com" />
         </div>
 
         <div class="form-group">
           <label for="doctor-password-input" class="form-label">Password</label>
           <div class="password-input-wrapper">
             <input type="password" id="doctor-password-input" class="form-input" placeholder="••••••••••••"
-              autocomplete="current-password" required value="" />
+              autocomplete="current-password" required value="admin123" />
             <button type="button" id="toggle-password-btn" class="eye-toggle-btn" title="Toggle password visibility">
               <svg class="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -4869,7 +4899,7 @@
             <!-- Row 1: App ID (Full width) -->
             <label class="full-width">
               <span>App ID</span>
-              <input id="appId" type="text" placeholder="Enter Agora App ID" value="5d5dec195acc4ca89fbf666093b88a9c"
+              <input id="appId" type="text" placeholder="Enter Agora App ID" value="1c876b5f5d354ed295f0d0bd3db8a997"
                 spellcheck="false" />
             </label>
 

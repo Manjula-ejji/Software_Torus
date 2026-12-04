@@ -28,13 +28,13 @@ function connectDoctorMQTT(appId, channel) {
 
     || (document.getElementById("appId") ? document.getElementById("appId").value.trim() : "")
 
-    || (typeof OFFICIAL_TOKEN_VALUE !== "undefined" && OFFICIAL_TOKEN_VALUE ? "5d5dec195acc4ca89fbf666093b88a9c" : "")
+    || (typeof OFFICIAL_TOKEN_VALUE !== "undefined" && OFFICIAL_TOKEN_VALUE ? "1c876b5f5d354ed295f0d0bd3db8a997" : "")
 
-    || "5d5dec195acc4ca89fbf666093b88a9c";
+    || "1c876b5f5d354ed295f0d0bd3db8a997";
 
-  if (!targetAppId || targetAppId !== "5d5dec195acc4ca89fbf666093b88a9c") {
+  if (!targetAppId || targetAppId !== "1c876b5f5d354ed295f0d0bd3db8a997") {
 
-    targetAppId = "5d5dec195acc4ca89fbf666093b88a9c";
+    targetAppId = "1c876b5f5d354ed295f0d0bd3db8a997";
 
   }
 
@@ -57,8 +57,8 @@ function connectDoctorMQTT(appId, channel) {
   const allControlTopics = [
 
     doctorControlTopic,
-    `${targetChannel}-control-5d5dec19`,
-    `torus-control-5d5dec19`,
+    `${targetChannel}-control-1c876b5f`,
+    `torus-control-1c876b5f`,
     `${targetChannel}-control`
 
   ];
@@ -66,7 +66,7 @@ function connectDoctorMQTT(appId, channel) {
   const allStatusTopics = [
 
     doctorStatusTopic,
-    `${targetChannel}-status-5d5dec19`,
+    `${targetChannel}-status-1c876b5f`,
     `${targetChannel}-status`
 
   ];
@@ -148,8 +148,8 @@ function connectDoctorMQTT(appId, channel) {
           const payload = pendingMqttPayloads.shift();
 
           const pubTops = Array.from(new Set([doctorControlTopic,
-            `${targetChannel}-control-5d5dec19`,
-            `torus-control-5d5dec19`,
+            `${targetChannel}-control-1c876b5f`,
+            `torus-control-1c876b5f`,
             `${targetChannel}-control`]));
 
           pubTops.forEach(t => doctorMqttClient.publish(t, payload));
@@ -505,7 +505,7 @@ function sendControlCommand(name, value) {
   const targetChannel = (document.getElementById("channel") ? document.getElementById("channel").value.trim() : "") || "torus";
   const pubTopics = Array.from(new Set([
     doctorControlTopic,
-    `${targetChannel}-control-5d5dec19`,
+    `${targetChannel}-control-1c876b5f`,
     `${targetChannel}-control`
   ])).filter(Boolean);
 
@@ -2847,9 +2847,9 @@ async function joinCall() {
 
 
 
-  if (!appId || appId !== "5d5dec195acc4ca89fbf666093b88a9c") {
+  if (!appId || appId !== "1c876b5f5d354ed295f0d0bd3db8a997") {
 
-    appId = "5d5dec195acc4ca89fbf666093b88a9c";
+    appId = "1c876b5f5d354ed295f0d0bd3db8a997";
 
     if (appIdInput) appIdInput.value = appId;
 
@@ -6805,6 +6805,37 @@ function switchToPortalSubView(view, recordHistory = true) {
 }
 window.switchToPortalSubView = switchToPortalSubView;
 
+function ensureDoctorLoginDefaults() {
+  const docEmail = document.getElementById("doctor-email-input");
+  if (docEmail && !docEmail.value.trim()) docEmail.value = "admin@gmail.com";
+  const docPass = document.getElementById("doctor-password-input");
+  if (docPass) {
+    if (!docPass.value) docPass.value = "admin123";
+    docPass.type = "password";
+  }
+  const toggleBtn = document.getElementById("toggle-password-btn");
+  if (toggleBtn) {
+    const eyeIcon = toggleBtn.querySelector(".eye-icon");
+    const eyeOffIcon = toggleBtn.querySelector(".eye-off-icon");
+    if (eyeIcon) eyeIcon.style.display = "block";
+    if (eyeOffIcon) eyeOffIcon.style.display = "none";
+  }
+  const docLoginBtn = document.getElementById("doctor-login-btn");
+  if (docLoginBtn) {
+    docLoginBtn.disabled = false;
+    docLoginBtn.style.opacity = "";
+    docLoginBtn.style.pointerEvents = "";
+    const spanEl = docLoginBtn.querySelector("span");
+    if (spanEl) spanEl.textContent = "Secure Login";
+  }
+}
+
+window.addEventListener("pageshow", () => {
+  if (typeof getCurrentVisibleScreenId === "function" && getCurrentVisibleScreenId() === "doctor-login-screen") {
+    ensureDoctorLoginDefaults();
+  }
+});
+
 function showTorusScreen(targetId, recordHistory = true, options = {}) {
 
   ["torus-route-prepaint", "torus-prepaint-style", "torus-anti-flash"].forEach(id => {
@@ -6871,6 +6902,10 @@ function showTorusScreen(targetId, recordHistory = true, options = {}) {
 
 
   // Screen specific lifecycle hooks
+
+  if (targetId === "doctor-login-screen") {
+    ensureDoctorLoginDefaults();
+  }
 
   if (targetId === "doctor-portal-dashboard") {
 
@@ -7337,6 +7372,14 @@ function selectTorusRole(selectedRole, selectedUid = "") {
     if (uidInput) uidInput.value = selectedUid || "";
 
     if (typeof hideAlertMessage === "function") hideAlertMessage("doctor-login-alert");
+
+    const docEmail = document.getElementById("doctor-email-input");
+
+    if (docEmail && !docEmail.value) docEmail.value = "admin@gmail.com";
+
+    const docPass = document.getElementById("doctor-password-input");
+
+    if (docPass && !docPass.value) docPass.value = "admin123";
 
     showTorusScreen("doctor-login-screen");
 
@@ -11253,7 +11296,7 @@ async function setAuthenticatedDoctorSession(doctor) {
 
   // Connect Doctor MQTT
 
-  connectDoctorMQTT(appIdInput ? appIdInput.value : "5d5dec195acc4ca89fbf666093b88a9c", channelInput ? channelInput.value : "torus");
+  connectDoctorMQTT(appIdInput ? appIdInput.value : "1c876b5f5d354ed295f0d0bd3db8a997", channelInput ? channelInput.value : "torus");
 
   // Monitor STM32 Haptic Pad hardware lock / probe-home docking
   if (!window._hapticSessionPollInterval) {
@@ -23892,6 +23935,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       const res = await authenticateDoctorAccount(emailVal, passVal);
       if (res && res.success && res.doctor) {
         await setAuthenticatedDoctorSession(res.doctor);
+        if (btn) {
+          btn.disabled = false;
+          btn.style.opacity = "";
+          btn.style.pointerEvents = "";
+          if (originalBtnHtml) btn.innerHTML = originalBtnHtml;
+        }
       } else {
         showAlertMessage("doctor-login-alert", res?.error || "Invalid email/UID or password.");
         if (btn) {

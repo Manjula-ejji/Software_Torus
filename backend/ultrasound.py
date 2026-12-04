@@ -79,6 +79,8 @@ import zlib
 
 CANONICAL_AGORA_APP_ID = "5d5dec195acc4ca89fbf666093b88a9c"
 CANONICAL_AGORA_TOKEN = "007eJxTYLDIZO1JzH7yX+XhLLn9hQemPeZ9v/XEStnsJdG+y6qiDE0VGExTTFNSkw0tTROTk02SEy0s05LSzMzMDCyNkywsEi2TRX/wZDcEMjLccLvIyMTACIYgPitDSX5RaTEDAxNciIXB0MDAEADAXyJ95d5dec195acc4ca89fbf666093b88a9c"
+CANONICAL_AGORA_APP_ID = "1c876b5f5d354ed295f0d0bd3db8a997"
+CANONICAL_AGORA_TOKEN = "007eJxTYMi8HWz8/dLmmW/lY0oeFq96FvOKoau8bqVX2oMYG9uqebMUGAyTLczNkkzTTFOMTU1SU4wsTdMMUgySUoxTkiwSLS3NnRwEsxsCGRm2p3gxMjEwgiGIz8pQkl9UWszAwAQXYmEwNDAwBAD6QCJP"
 
 def is_valid_agora_token_for_appid(token: str, app_id: str) -> bool:
     """Validates that an Agora RTC token is structurally valid and signed for the target App ID."""
@@ -1677,9 +1679,11 @@ def _start_native_mqtt_listener() -> None:
     Subscribes to all control topics and executes commands immediately on hardware runtime.
     """
     clean_app_id = (APP_ID or "5d5dec195acc4ca89fbf666093b88a9c")[:8]
+    clean_app_id = (APP_ID or "1c876b5f5d354ed295f0d0bd3db8a997")[:8]
     control_topics = [
         f"{CHANNEL}-control-{clean_app_id}",
         f"{CHANNEL}-control-5d5dec19",
+        f"{CHANNEL}-control-1c876b5f",
         f"{CHANNEL}-control"
     ]
     status_topic = f"{CHANNEL}-status-{clean_app_id}"

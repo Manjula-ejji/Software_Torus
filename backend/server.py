@@ -226,9 +226,9 @@ def _dispatch_mqtt_control(payload_dict: dict) -> bool:
 
     import time
 
-    app_id = os.environ.get("OPENSONICS_APP_ID", os.environ.get("AGORA_APP_ID", "5d5dec195acc4ca89fbf666093b88a9c")).strip()
+    app_id = os.environ.get("OPENSONICS_APP_ID", os.environ.get("AGORA_APP_ID", "1c876b5f5d354ed295f0d0bd3db8a997")).strip()
 
-    clean_app_id = (app_id or "5d5dec19")[:8]
+    clean_app_id = (app_id or "1c876b5f")[:8]
 
     channel = os.environ.get("AGORA_CHANNEL", "torus")
 
@@ -236,7 +236,7 @@ def _dispatch_mqtt_control(payload_dict: dict) -> bool:
 
         f"{channel}-control-{clean_app_id}",
 
-        f"{channel}-control-5d5dec19",
+        f"{channel}-control-1c876b5f",
 
         f"{channel}-control"
 
@@ -536,8 +536,8 @@ def api_remote_input():
 
 
 
-CANONICAL_AGORA_APP_ID = "5d5dec195acc4ca89fbf666093b88a9c"
-CANONICAL_AGORA_TOKEN = "007eJxTYLDIZO1JzH7yX+XhLLn9hQemPeZ9v/XEStnsJdG+y6qiDE0VGExTTFNSkw0tTROTk02SEy0s05LSzMzMDCyNkywsEi2TRX/wZDcEMjLccLvIyMTACIYgPitDSX5RaTEDAxNciIXB0MDAEADAXyJ95d5dec195acc4ca89fbf666093b88a9c"
+CANONICAL_AGORA_APP_ID = "1c876b5f5d354ed295f0d0bd3db8a997"
+CANONICAL_AGORA_TOKEN = "007eJxTYMi8HWz8/dLmmW/lY0oeFq96FvOKoau8bqVX2oMYG9uqebMUGAyTLczNkkzTTFOMTU1SU4wsTdMMUgySUoxTkiwSLS3NnRwEsxsCGRm2p3gxMjEwgiGIz8pQkl9UWszAwAQXYmEwNDAwBAD6QCJP"
 
 def is_valid_agora_token_for_appid(token: str, app_id: str) -> bool:
     """Validates that an Agora RTC token is structurally valid and signed for the target App ID."""
