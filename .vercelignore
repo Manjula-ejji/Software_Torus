@@ -1,0 +1,7 @@
+node_modules
+backend/torus_doctors.db
+backend/torus_doctors.db.bak.*
+backend/test_*.py
+tests
+*.mp4
+*.zip
