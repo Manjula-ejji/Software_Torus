@@ -45,18 +45,182 @@ _last_delivery_timestamps = {}  # {report_id: timestamp_float}
 DB_PATH = Path(__file__).resolve().parent / "torus_doctors.db"
 
 
+def _is_postgres_configured() -> bool:
+    return bool(os.environ.get("DATABASE_URL", "").strip())
+
+
+def _translate_sql_for_postgres(sql: str) -> str:
+    """Translate SQLite-flavored SQL into PostgreSQL-compatible SQL."""
+    s = sql.strip()
+    upper = s.upper()
+
+    # Skip SQLite-only PRAGMA statements
+    if upper.startswith("PRAGMA "):
+        return ""
+
+    # Translate INTEGER PRIMARY KEY AUTOINCREMENT -> SERIAL PRIMARY KEY
+    s = re.sub(
+        r"\bINTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT\b",
+        "SERIAL PRIMARY KEY",
+        s,
+        flags=re.IGNORECASE,
+    )
+
+    # Translate INSERT OR IGNORE -> INSERT ... ON CONFLICT DO NOTHING
+    if re.match(r"^INSERT\s+OR\s+IGNORE\s+INTO\b", s, flags=re.IGNORECASE):
+        s = re.sub(r"^INSERT\s+OR\s+IGNORE\s+INTO\b", "INSERT INTO", s, flags=re.IGNORECASE)
+        if "ON CONFLICT" not in s.upper():
+            s = s.rstrip(";") + " ON CONFLICT DO NOTHING"
+
+    # Translate SQLite datetime('now') -> PostgreSQL UTC timestamp text
+    s = re.sub(
+        r"\bdatetime\s*\(\s*'now'\s*\)",
+        "to_char(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')",
+        s,
+        flags=re.IGNORECASE,
+    )
+
+    # Translate ? placeholders outside single-quoted string literals to %s
+    out = []
+    in_single_quote = False
+    i = 0
+    while i < len(s):
+        ch = s[i]
+        if ch == "'":
+            if in_single_quote and i + 1 < len(s) and s[i + 1] == "'":
+                out.append("''")
+                i += 2
+                continue
+            in_single_quote = not in_single_quote
+            out.append(ch)
+        elif ch == "?" and not in_single_quote:
+            out.append("%s")
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+class _PgRow(dict):
+    """Dict-like row supporting both key['col'] and index[0] access like sqlite3.Row."""
+
+    def __init__(self, data: dict):
+        super().__init__(data)
+        self._values = list(data.values())
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return self._values[key]
+        return super().__getitem__(key)
+
+
+class _PgCursorWrapper:
+    """Wraps a psycopg2 cursor to behave like sqlite3.Cursor."""
+
+    def __init__(self, cur):
+        self._cur = cur
+        self.lastrowid = None
+
+    def execute(self, sql: str, params=()):
+        pg_sql = _translate_sql_for_postgres(sql)
+        if not pg_sql:
+            return self
+        self._cur.execute(pg_sql, params or None)
+        if pg_sql.lstrip().upper().startswith("INSERT"):
+            try:
+                self._cur.execute("SAVEPOINT _torus_lastval")
+                self._cur.execute("SELECT LASTVAL()")
+                row = self._cur.fetchone()
+                if row:
+                    self.lastrowid = list(row.values())[0] if isinstance(row, dict) else row[0]
+                self._cur.execute("RELEASE SAVEPOINT _torus_lastval")
+            except Exception:
+                try:
+                    self._cur.execute("ROLLBACK TO SAVEPOINT _torus_lastval")
+                except Exception:
+                    pass
+                self.lastrowid = None
+        return self
+
+    def executemany(self, sql: str, seq_of_params):
+        pg_sql = _translate_sql_for_postgres(sql)
+        if not pg_sql:
+            return self
+        self._cur.executemany(pg_sql, seq_of_params)
+        return self
+
+    def fetchone(self):
+        row = self._cur.fetchone()
+        return _PgRow(row) if isinstance(row, dict) else row
+
+    def fetchall(self):
+        rows = self._cur.fetchall()
+        return [_PgRow(r) if isinstance(r, dict) else r for r in rows]
+
+    @property
+    def rowcount(self):
+        return self._cur.rowcount
+
+    def close(self):
+        self._cur.close()
+
+
+class _PgConnectionWrapper:
+    """Wraps a psycopg2 connection to behave like sqlite3.Connection."""
+
+    def __init__(self, conn):
+        self._conn = conn
+        self.row_factory = None
+
+    def cursor(self):
+        import psycopg2.extras  # type: ignore
+        return _PgCursorWrapper(self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor))
+
+    def execute(self, sql: str, params=()):
+        cur = self.cursor()
+        cur.execute(sql, params)
+        return cur
+
+    def executemany(self, sql: str, seq_of_params):
+        cur = self.cursor()
+        cur.executemany(sql, seq_of_params)
+        return cur
+
+    def commit(self):
+        self._conn.commit()
+
+    def rollback(self):
+        self._conn.rollback()
+
+    def close(self):
+        self._conn.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if exc_type is not None:
+            self.rollback()
+        else:
+            self.commit()
+        self.close()
+        return False
+
 
 def get_db():
+    database_url = os.environ.get("DATABASE_URL", "").strip()
+    if database_url:
+        import psycopg2  # type: ignore
+        pg_conn = psycopg2.connect(database_url)
+        return _PgConnectionWrapper(pg_conn)
 
     conn = sqlite3.connect(DB_PATH, timeout=30.0)
-
     conn.row_factory = sqlite3.Row
     try:
         conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA synchronous=NORMAL;")
     except Exception:
         pass
-
     return conn
 
 
