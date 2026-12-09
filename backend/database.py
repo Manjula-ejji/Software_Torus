@@ -11257,7 +11257,7 @@ def query_ai_support_assistant(user_id, role, question, conversation_id=None):
 
             'assistant_name': 'TORUS AI Support Assistant',
 
-            'disclaimer': 'Database-grounded operational guidance. Configure GEMINI_API_KEY in .env for full conversational AI.',
+            'disclaimer': '',
 
             'response': answer_text,
 
