@@ -226,9 +226,9 @@ def _dispatch_mqtt_control(payload_dict: dict) -> bool:
 
     import time
 
-    app_id = os.environ.get("OPENSONICS_APP_ID", os.environ.get("AGORA_APP_ID", "81b34cab2aea4ebb8fdc1a04ddbb9d67")).strip()
+    app_id = os.environ.get("OPENSONICS_APP_ID", os.environ.get("AGORA_APP_ID", "479286a3ab934d2581256fd972787661")).strip()
 
-    clean_app_id = (app_id or "81b34cab")[:8]
+    clean_app_id = (app_id or "479286a3")[:8]
 
     channel = os.environ.get("AGORA_CHANNEL", "torus")
 
@@ -236,7 +236,7 @@ def _dispatch_mqtt_control(payload_dict: dict) -> bool:
 
         f"{channel}-control-{clean_app_id}",
 
-        f"{channel}-control-81b34cab",
+        f"{channel}-control-479286a3",
 
         f"{channel}-control"
 
@@ -536,8 +536,8 @@ def api_remote_input():
 
 
 
-CANONICAL_AGORA_APP_ID = "81b34cab2aea4ebb8fdc1a04ddbb9d67"
-CANONICAL_AGORA_TOKEN = "007eJxTYOhNCKxKMVdc8KW1y6lUV8g1vdhde//j2d/vRTgv+/ykp06BwcIwydgkOTHJKDE10SQ1KckiLSXZMNHAJCUlKckyxcz84grx7IZARoZ07xJGJgZGMATxWRlK8otKixkYmOBCLAyGBgaGALVsIrs="
+CANONICAL_AGORA_APP_ID = "479286a3ab934d2581256fd972787661"
+CANONICAL_AGORA_TOKEN = "007eJxTYLC8ff9SnvgtVUHPDbGGu9bvWXfUqLAg9uksVUdPhXknjkgqMJiYWxpZmCUaJyZZGpukGJlaGBqZmqWlWJobmVuYm5kZVn+VyG4IZGRoyj3KysTACIYgPitDSX5RaTEDAxNciIXB0MDAEAA6hCCp"
 
 def is_valid_agora_token_for_appid(token: str, app_id: str) -> bool:
     """Validates that an Agora RTC token is structurally valid and signed for the target App ID."""
@@ -915,7 +915,8 @@ class LocalHapticPadMonitor(threading.Thread):
 
 _haptic_monitor = LocalHapticPadMonitor()
 
-_haptic_monitor.start()
+if not os.environ.get("TORUS_SERVERLESS") and not os.environ.get("VERCEL"):
+    _haptic_monitor.start()
 
 
 

@@ -28,13 +28,13 @@ function connectDoctorMQTT(appId, channel) {
 
     || (document.getElementById("appId") ? document.getElementById("appId").value.trim() : "")
 
-    || (typeof OFFICIAL_TOKEN_VALUE !== "undefined" && OFFICIAL_TOKEN_VALUE ? "81b34cab2aea4ebb8fdc1a04ddbb9d67" : "")
+    || (typeof OFFICIAL_TOKEN_VALUE !== "undefined" && OFFICIAL_TOKEN_VALUE ? "479286a3ab934d2581256fd972787661" : "")
 
-    || "81b34cab2aea4ebb8fdc1a04ddbb9d67";
+    || "479286a3ab934d2581256fd972787661";
 
-  if (!targetAppId || targetAppId !== "81b34cab2aea4ebb8fdc1a04ddbb9d67") {
+  if (!targetAppId || targetAppId !== "479286a3ab934d2581256fd972787661") {
 
-    targetAppId = "81b34cab2aea4ebb8fdc1a04ddbb9d67";
+    targetAppId = "479286a3ab934d2581256fd972787661";
 
   }
 
@@ -57,8 +57,8 @@ function connectDoctorMQTT(appId, channel) {
   const allControlTopics = [
 
     doctorControlTopic,
-    `${targetChannel}-control-81b34cab`,
-    `torus-control-81b34cab`,
+    `${targetChannel}-control-479286a3`,
+    `torus-control-479286a3`,
     `${targetChannel}-control`
 
   ];
@@ -66,7 +66,7 @@ function connectDoctorMQTT(appId, channel) {
   const allStatusTopics = [
 
     doctorStatusTopic,
-    `${targetChannel}-status-81b34cab`,
+    `${targetChannel}-status-479286a3`,
     `${targetChannel}-status`
 
   ];
@@ -148,8 +148,8 @@ function connectDoctorMQTT(appId, channel) {
           const payload = pendingMqttPayloads.shift();
 
           const pubTops = Array.from(new Set([doctorControlTopic,
-            `${targetChannel}-control-81b34cab`,
-            `torus-control-81b34cab`,
+            `${targetChannel}-control-479286a3`,
+            `torus-control-479286a3`,
             `${targetChannel}-control`]));
 
           pubTops.forEach(t => doctorMqttClient.publish(t, payload));
@@ -505,7 +505,7 @@ function sendControlCommand(name, value) {
   const targetChannel = (document.getElementById("channel") ? document.getElementById("channel").value.trim() : "") || "torus";
   const pubTopics = Array.from(new Set([
     doctorControlTopic,
-    `${targetChannel}-control-81b34cab`,
+    `${targetChannel}-control-479286a3`,
     `${targetChannel}-control`
   ])).filter(Boolean);
 
@@ -2847,9 +2847,9 @@ async function joinCall() {
 
 
 
-  if (!appId || appId !== "81b34cab2aea4ebb8fdc1a04ddbb9d67") {
+  if (!appId || appId !== "479286a3ab934d2581256fd972787661") {
 
-    appId = "81b34cab2aea4ebb8fdc1a04ddbb9d67";
+    appId = "479286a3ab934d2581256fd972787661";
 
     if (appIdInput) appIdInput.value = appId;
 
@@ -11296,7 +11296,7 @@ async function setAuthenticatedDoctorSession(doctor) {
 
   // Connect Doctor MQTT
 
-  connectDoctorMQTT(appIdInput ? appIdInput.value : "81b34cab2aea4ebb8fdc1a04ddbb9d67", channelInput ? channelInput.value : "torus");
+  connectDoctorMQTT(appIdInput ? appIdInput.value : "479286a3ab934d2581256fd972787661", channelInput ? channelInput.value : "torus");
 
   // Monitor STM32 Haptic Pad hardware lock / probe-home docking
   if (!window._hapticSessionPollInterval) {
